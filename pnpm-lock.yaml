@@ -267,6 +267,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../lib/api-client-react
+      '@workspace/ml-diagnosis':
+        specifier: workspace:*
+        version: link:../../lib/ml-diagnosis
       babel-plugin-react-compiler:
         specifier: ^19.0.0-beta-e993439-20250117
         version: 19.0.0-beta-ebf51a3-20250411
@@ -471,6 +474,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 5.1.4(vite@7.3.1(@types/node@25.3.5)(jiti@2.6.1)(lightningcss@1.31.1)(terser@5.46.1)(tsx@4.21.0)(yaml@2.8.2))
+      '@workspace/ml-diagnosis':
+        specifier: workspace:*
+        version: link:../../lib/ml-diagnosis
       chokidar:
         specifier: ^4.0.3
         version: 4.0.3
@@ -589,6 +595,8 @@ importers:
       drizzle-kit:
         specifier: ^0.31.9
         version: 0.31.9
+
+  lib/ml-diagnosis: {}
 
   scripts:
     devDependencies:
