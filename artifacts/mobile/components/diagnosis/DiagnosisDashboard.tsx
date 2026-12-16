@@ -82,7 +82,7 @@ export function DiagnosisDashboard() {
       <Text style={styles.kicker}>Mercado Livre</Text>
       <Text style={styles.title} accessibilityRole="header">{view?.storeName ?? "Diagnóstico da conta"}</Text>
       <Text style={styles.meta}>
-        {view?.connected ? `Conta ${view.accountId ?? "sem ID"} · consultor ${view.consultantName}` : "Conta ainda não identificada no Mercado Livre"}
+        {view?.accountLine ?? "Conta ainda não identificada no Mercado Livre"}
       </Text>
       <Text style={styles.meta}>{view ? `${view.fetchedAtLabel}. ${view.sourceUpdatedLabel}.` : "Aguardando a leitura da conta."}</Text>
       {view && colors ? (

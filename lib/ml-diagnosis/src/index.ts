@@ -32,6 +32,7 @@ export type {
   FunnelStepModel,
   KpiCardModel,
   MlAccountStatus,
+  MlConnectionState,
   PeriodPreset,
   RiskLevel,
   SkuRowModel,

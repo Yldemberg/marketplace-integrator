@@ -73,6 +73,19 @@ test("sem desempenho não inventa Curva A, receita nem variação", () => {
   assert.ok(view.actions.every((action) => action.executesAutomatically === false && action.approval));
 });
 
+test("falha ao ler o status OAuth não vira conta desconectada", () => {
+  const input = emptyInput();
+  input.ml = null;
+  input.partialErrors = ["Conta Mercado Livre"];
+  const view = deriveDiagnosis(input);
+  assert.equal(view.connection, "unverified");
+  assert.equal(view.connected, false);
+  assert.equal(view.alerts.some((alert) => alert.id === "ml-disconnected"), false);
+  assert.equal(view.actions.some((action) => action.evidence.includes("desconectado")), false);
+  assert.ok(view.unverifiedSignals.some((alert) => alert.id === "ml-status-unverified"));
+  assert.match(view.accountLine, /não verificado/i);
+});
+
 test("fixture agrega SKU, limita Curva A ao cruzar 80% e ordena por risco", () => {
   const view = deriveDiagnosis(fixtureInput({ preset: "30d", customFrom: null, customTo: null }));
   const curve = view.skus.filter((row) => row.curve === "A").map((row) => row.sku.toLocaleUpperCase("pt-BR"));

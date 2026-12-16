@@ -372,7 +372,8 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
   const period = periodLabel(input.period);
   const performance = input.performance;
   const skus = buildSkus(input.products, performance);
-  const connected = input.ml?.connected === true;
+  const connection = input.ml == null ? "unverified" : input.ml.connected ? "connected" : "disconnected";
+  const connected = connection === "connected";
   const unanswered = input.questions.filter(isUnanswered);
   const listingCount = input.products.length;
   const zeroOwn = skus.filter((row) => row.mlLinked && row.stockOwn <= 0);
@@ -387,14 +388,23 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
   const alerts: AlertModel[] = [];
   const unverifiedSignals: AlertModel[] = [];
 
-  if (!connected) {
+  if (connection === "disconnected") {
     alerts.push({
       id: "ml-disconnected",
       severity: "attention",
       title: "Conta Mercado Livre não vinculada",
-      evidence: "O status de OAuth não tem token salvo para este usuário.",
+      evidence: "O status de OAuth respondeu que não há token salvo para este usuário.",
       impact: "Vendas, anúncios, reputação e estoque Full não podem ser lidos.",
       action: "Pedir ao cliente para autorizar a conta em Perfil. Esta tela não abre a autorização.",
+    });
+  } else if (connection === "unverified") {
+    unverifiedSignals.push({
+      id: "ml-status-unverified",
+      severity: "unverified",
+      title: "Vínculo da conta Mercado Livre",
+      evidence: "Não verificado",
+      impact: "A consulta de status falhou ou não devolveu conectado/desconectado. Isso não significa que a conta está desligada.",
+      action: "Atualizar o diagnóstico. Só pedir nova autorização se o status voltar explicitamente desconectado.",
     });
   }
 
@@ -753,7 +763,7 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
   const criticalItems = buildCritical(skus, unanswered, performance);
   const competition = buildCompetition(skus, unanswered);
   const actions = buildActions({
-    connected,
+    connection,
     skus,
     unanswered,
     performance,
@@ -776,9 +786,11 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
   const summary = [
     `${storeName} está em estado ${overall.label.toLowerCase()}: ${overall.reason}`,
     `O catálogo tem ${formatNumber(listingCount)} anúncio(s) agregados em ${formatNumber(skus.length)} SKU(s), com ${formatNumber(stockUnits)} unidades de estoque próprio.`,
-    connected
+    connection === "connected"
       ? `A conta Mercado Livre está vinculada${input.ml?.mlUserId ? `, ID ${input.ml.mlUserId}` : ""}.`
-      : "A conta Mercado Livre não está vinculada, então o diagnóstico de desempenho não fecha.",
+      : connection === "disconnected"
+        ? "A conta Mercado Livre não está vinculada, então o diagnóstico de desempenho não fecha."
+        : "O vínculo com o Mercado Livre não foi verificado nesta leitura.",
     alerts.length
       ? `Há ${formatNumber(alerts.length)} alerta(s) com evidência, à frente dos blocos secundários.`
       : "Não há alerta com evidência no cadastro, nas perguntas ou na conexão.",
@@ -786,7 +798,11 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
   ];
 
   const facts = [
-    connected ? "Fato: existe token do Mercado Livre para o usuário." : "Fato: não existe token do Mercado Livre para o usuário.",
+    connection === "connected"
+      ? "Fato: existe token do Mercado Livre para o usuário."
+      : connection === "disconnected"
+        ? "Fato: o status de OAuth informou que não existe token do Mercado Livre para o usuário."
+        : "Fato: o status de OAuth não foi lido nesta consulta.",
     `Fato: ${formatNumber(skus.length)} SKUs após juntar cadastros com o mesmo SKU.`,
     `Fato: ${formatNumber(zeroOwn.length)} SKUs vinculados com estoque próprio zerado e ${formatNumber(lowOwn.length)} com estoque de 1 a ${LOW_STOCK_MAX}.`,
     `Fato: ${formatNumber(unanswered.length)} perguntas sem resposta.`,
@@ -824,6 +840,13 @@ export function deriveDiagnosis(input: DiagnosisInput): DiagnosisView {
     storeName,
     accountId: input.ml?.mlUserId ?? null,
     connected,
+    connection,
+    accountLine:
+      connection === "connected"
+        ? `Conta ${input.ml?.mlUserId ?? "sem ID"} · consultor ${input.consultantName}`
+        : connection === "disconnected"
+          ? "Conta ainda não identificada no Mercado Livre"
+          : "Vínculo com o Mercado Livre não verificado nesta leitura",
     consultantName: input.consultantName,
     fetchedAtLabel: `Consulta em ${formatDateTime(input.fetchedAt)}`,
     sourceUpdatedLabel: sourceIso
@@ -1100,14 +1123,14 @@ function buildCompetition(skus: SkuRowModel[], unanswered: CatalogQuestion[]): D
 }
 
 function buildActions(args: {
-  connected: boolean;
+  connection: "connected" | "disconnected" | "unverified";
   skus: SkuRowModel[];
   unanswered: CatalogQuestion[];
   performance: PerformanceInput | null;
   period: string;
 }): ActionModel[] {
   const drafts: Omit<ActionModel, "rank" | "id" | "executesAutomatically">[] = [];
-  if (!args.connected) {
+  if (args.connection === "disconnected") {
     drafts.push({
       impact: "alto",
       sku: null,

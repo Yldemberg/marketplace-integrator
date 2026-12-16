@@ -231,11 +231,16 @@ export interface ActionModel {
   executesAutomatically: false;
 }
 
+export type MlConnectionState = "connected" | "disconnected" | "unverified";
+
 export interface DiagnosisView {
   usingFixture: boolean;
   storeName: string;
   accountId: string | null;
+  /** Verdadeiro só quando o status OAuth veio explícito como conectado. */
   connected: boolean;
+  connection: MlConnectionState;
+  accountLine: string;
   consultantName: string;
   fetchedAtLabel: string;
   sourceUpdatedLabel: string;
